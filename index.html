@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Puzzled - PC Maintenance & Optimization</title>
+    <!-- Tailwind CSS for high-fidelity responsive utility layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top, #fffefe 0%, #f3f4f6 100%);
+        }
+
+        /* Color Palette & Custom Styles matching BADASNHS SHS */
+        :root {
+            --badas-red: #E31E24;
+            --badas-red-hover: #C11319;
+            --badas-light-red: #FFF1F2;
+        }
+
+        .text-badas { color: var(--badas-red); }
+        .bg-badas { background-color: var(--badas-red); }
+        .bg-badas:hover { background-color: var(--badas-red-hover); }
+        .border-badas { border-color: var(--badas-red); }
+        
+        /* Interactive Tile Styling */
+        .tile-interactive {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tile-interactive:active {
+            transform: scale(0.9);
+        }
+
+        /* Floating & Wobble Animations for gameplay */
+        @keyframes hover-float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-hover {
+            animation: hover-float 3s ease-in-out infinite;
+        }
+
+        @keyframes shake-err {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake-err 0.35s ease-in-out;
+        }
+
+        /* Running Track Styling */
+        .track-gradient {
+            background-image: linear-gradient(to right, #f3f4f6 0%, rgba(227, 30, 36, 0.08) 100%);
+        }
+
+        #confetti-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 overflow-x-hidden relative">
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Main Game Board Container -->
+    <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden relative z-10 my-4 flex flex-col">
+        
+        <!-- School Color Border Accent -->
+        <div class="bg-badas h-3 w-full"></div>
+
+        <!-- Educational Institution Header Banner -->
+        <div class="px-6 pt-6 pb-4 flex flex-col sm:flex-row items-center justify-between border-b border-gray-100 gap-4">
+            <div class="flex items-center gap-4">
+                <div class="relative w-20 h-20 bg-white rounded-2xl shadow-md p-1 border border-red-100 flex items-center justify-center overflow-hidden">
+                    <!-- School Logo Image with built-in robust SVG fallback -->
+                    <img id="school-logo-img" src="logo.png.png" alt="BADASNHS Logo" class="object-contain w-full h-full" onerror="handleImageError(this)">
+                </div>
+                <div class="text-center sm:text-left">
+                    <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 flex items-center justify-center sm:justify-start gap-1">
+                        BADASNHS <span class="text-badas">SHS</span>
+                    </h1>
+                    <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest flex items-center justify-center sm:justify-start gap-1">
+                        <span>🧩</span> WORD PUZZLED: PC DIAGNOSTICS
+                    </p>
+                </div>
+            </div>
+            <!-- Interactive Badge and Credits -->
+            <div class="flex flex-col items-center sm:items-end gap-1">
+                <span class="text-[10px] font-bold px-3 py-1 bg-red-50 text-badas rounded-full border border-red-100 tracking-wide uppercase">
+                    3-Min Speedrun
+                </span>
+                <span class="text-[10px] text-gray-400">Created by: <b>BADASNHS_SHS</b></span>
+            </div>
+        </div>
+
+        <!-- ================= START SCREEN ================= -->
+        <div id="start-screen" class="p-8 text-center flex-grow flex flex-col justify-center items-center gap-6">
+            <div class="w-24 h-24 bg-red-50 rounded-full flex items-center justify-center text-badas text-5xl shadow-inner animate-hover">
+                <!-- SVG combination of Repair Toolkit, Lightbulb, & Runner -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12 text-badas" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                </svg>
+            </div>
+            
+            <div class="space-y-2 max-w-md">
+                <h2 class="text-3xl font-black text-gray-800">The 3-Minute Puzzle Challenge!</h2>
+                <p class="text-gray-500 text-sm leading-relaxed">
+                    Welcome to <strong class="text-badas font-semibold">Word Puzzled</strong>. Unscramble PC maintenance and system optimization terms by clicking the interactive letter tiles. Can you solve all tiers before the 3-minute system fuse runs out?
+                </p>
+            </div>
+
+            <!-- Running Learner & Creator Icons presentation card -->
+            <div class="grid grid-cols-2 gap-4 w-full max-w-md mt-2">
+                <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-red-50 text-badas flex items-center justify-center">
+                        <!-- Running Learner Icon -->
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                            <circle cx="12" cy="4" r="2" />
+                            <path d="M12 6c-.5 0-.9.2-1.3.5L7.2 9.8c-.4.3-.7.8-.7 1.3 0 1 .8 1.8 1.8 1.8.4 0 .8-.1 1.1-.4l1.6-1.3v4.6c0 .5.2.9.5 1.3l2.8 3.5c.3.4.8.6 1.3.6h.4c.8 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1l-2.1-2.6V11.2l1.6 1.4c.3.3.7.4 1.1.4.9 0 1.7-.8 1.7-1.8 0-.5-.2-1-.6-1.3l-3.3-3.2c-.4-.5-1-.7-1.7-.7h-.7z" />
+                        </svg>
+                    </div>
+                    <div class="text-left">
+                        <h4 class="text-xs font-bold text-gray-700">Running Learner</h4>
+                        <p class="text-[10px] text-gray-400">Races against the clock</p>
+                    </div>
+                </div>
+                <div class="bg-gray-50 rounded-2xl p-3 border border-gray-100 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <!-- Digital Creator Icon -->
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                        </svg>
+                    </div>
+                    <div class="text-left">
+                        <h4 class="text-xs font-bold text-gray-700">System Creator</h4>
+                        <p class="text-[10px] text-gray-400">Builds clean operations</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start Controls -->
+            <div class="w-full max-w-xs space-y-3 mt-4">
+                <button onclick="startGameRun()" class="w-full bg-badas text-white font-extrabold text-lg py-4 px-8 rounded-2xl shadow-lg hover:shadow-xl hover:translate-y-[-2px] transition-all duration-200 uppercase tracking-wider">
+                    Start 3-Min Rush
+                </button>
+                <div class="text-xs text-gray-400 font-semibold">Tiers progress automatically as you solve words!</div>
+            </div>
+        </div>
+
+        <!-- ================= ACTIVE GAME SCREEN ================= -->
+        <div id="game-screen" class="hidden p-6 flex-grow flex flex-col justify-between gap-6">
+            
+            <!-- Timing & Calibration Header -->
+            <div>
+                <div class="flex justify-between items-center mb-4">
+                    <div class="flex items-center gap-2">
+                        <span id="difficulty-badge" class="px-3 py-1 text-xs font-extrabold rounded-lg text-white bg-green-500 shadow-sm transition-all duration-300">
+                            EASIEST
+                        </span>
+                        <span class="text-xs font-semibold text-gray-400" id="word-progress-display">Puzzle 1 of 3</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="text-right">
+                            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Optimized Points</p>
+                            <p class="text-xl font-black text-gray-800" id="score-display">0</p>
+                        </div>
+                        <div class="h-8 w-[1px] bg-gray-200"></div>
+                        <div class="text-right">
+                            <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Global Timer</p>
+                            <p class="text-xl font-black text-badas tracking-wide transition-all" id="global-timer-display">03:00</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Runner track representing maintenance progress toward an optimized PC -->
+                <div class="w-full h-12 bg-gray-100 rounded-2xl relative overflow-hidden flex items-center px-4 border border-gray-200/50">
+                    <div class="absolute left-0 top-0 h-full track-gradient transition-all duration-500" id="track-progress-fill" style="width: 10%;"></div>
+                    
+                    <!-- Target Completed Server -->
+                    <div class="absolute right-3 text-2xl animate-pulse">
+                        💻
+                    </div>
+
+                    <!-- The Running Learner Indicator -->
+                    <div class="absolute transition-all duration-500 ease-out flex flex-col items-center z-10" id="runner-avatar" style="left: calc(10% - 15px);">
+                        <!-- Running learner SVG -->
+                        <div class="bg-white p-1 rounded-full shadow-md border border-red-100 text-badas animate-bounce" style="animation-duration: 0.8s;">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+                                <circle cx="12" cy="4" r="2" />
+                                <path d="M12 6c-.5 0-.9.2-1.3.5L7.2 9.8c-.4.3-.7.8-.7 1.3 0 1 .8 1.8 1.8 1.8.4 0 .8-.1 1.1-.4l1.6-1.3v4.6c0 .5.2.9.5 1.3l2.8 3.5c.3.4.8.6 1.3.6h.4c.8 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1l-2.1-2.6V11.2l1.6 1.4c.3.3.7.4 1.1.4.9 0 1.7-.8 1.7-1.8 0-.5-.2-1-.6-1.3l-3.3-3.2c-.4-.5-1-.7-1.7-.7h-.7z" />
+                            </svg>
+                        </div>
+                        <span class="text-[8px] font-extrabold text-badas bg-white/95 px-1.5 py-0.5 rounded border border-red-100 mt-1 shadow-sm whitespace-nowrap">Learner</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Board & Puzzle Zones -->
+            <div id="puzzle-box" class="bg-gray-50 rounded-3xl p-5 border border-gray-100 flex-grow flex flex-col justify-center items-center gap-6 relative min-h-[220px]">
+                
+                <!-- ANSWER ASSEMBLY ZONE -->
+                <div class="flex flex-col items-center w-full gap-2">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Your Assembled Word</p>
+                    <div id="answer-zone" class="flex flex-wrap justify-center gap-2 min-h-[50px] w-full p-2 border-2 border-dashed border-gray-200 rounded-2xl bg-white/50">
+                        <!-- Placed tiles will go here dynamically -->
+                    </div>
+                </div>
+
+                <!-- SCRAMBLED LETTER POOL -->
+                <div class="flex flex-col items-center w-full gap-2">
+                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Click tiles to build word</p>
+                    <div id="scrambled-zone" class="flex flex-wrap justify-center gap-2">
+                        <!-- Scrambled letter tiles will go here dynamically -->
+                    </div>
+                </div>
+
+                <!-- Maintenance Clue Box -->
+                <div class="w-full bg-white p-4 rounded-2xl border border-gray-100 shadow-sm text-center">
+                    <span class="text-[9px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-md uppercase tracking-wider mb-1 inline-block">Diagnostic Hint</span>
+                    <p id="hint-text" class="text-xs sm:text-sm text-gray-600 font-semibold italic">
+                        Physical debris inside chassis causing thermal issues.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Control & Feedback Overlay -->
+            <div class="space-y-4">
+                
+                <!-- Feedback Toast -->
+                <div id="feedback-toast" class="h-6 flex items-center justify-center transition-all duration-300 opacity-0 transform translate-y-1">
+                    <span id="feedback-text" class="text-sm font-extrabold text-green-600">Correct Sector Installed!</span>
+                </div>
+
+                <!-- Puzzle Utility Actions -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="resetAssembly()" class="bg-gray-100 text-gray-700 font-bold py-3 px-2 rounded-xl hover:bg-gray-200 transition-colors text-xs flex items-center justify-center gap-1.5">
+                        <span>🔄</span> Clear Word
+                    </button>
+                    <button onclick="applyAutoLetterHint()" class="bg-amber-50 text-amber-700 border border-amber-100 font-bold py-3 px-2 rounded-xl hover:bg-amber-100 transition-colors text-xs flex items-center justify-center gap-1.5">
+                        <span>💡</span> Get Hint Letter
+                    </button>
+                    <button onclick="submitWordCheck()" class="bg-badas text-white font-extrabold py-3 px-2 rounded-xl hover:bg-badas-hover transition-colors shadow-md text-xs flex items-center justify-center gap-1.5">
+                        <span>Check Word</span> ➔
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= GAME OVER SCREEN ================= -->
+        <div id="game-over-screen" class="hidden p-8 text-center flex-grow flex flex-col justify-center items-center gap-6">
+            
+            <div id="result-badge-container" class="w-28 h-28 bg-red-50 rounded-full flex items-center justify-center text-badas text-6xl shadow-lg relative">
+                <span id="result-emoji">⏰</span>
+                <div class="absolute inset-0 border-4 border-red-200 rounded-full animate-pulse opacity-50"></div>
+            </div>
+
+            <div class="space-y-1 max-w-sm">
+                <h2 id="result-title" class="text-3xl font-black text-gray-800">Time Expired!</h2>
+                <p id="result-subtitle" class="text-gray-500 text-sm leading-relaxed">
+                    The 3-minute clock finished. Let's look at your system restoration achievements.
+                </p>
+            </div>
+
+            <!-- Scorecard panel -->
+            <div class="w-full max-w-sm bg-gray-50 p-6 rounded-2xl border border-gray-100 grid grid-cols-2 gap-4 divide-x divide-gray-200">
+                <div class="text-center">
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">Solve Score</span>
+                    <span id="final-score" class="text-3xl font-black text-gray-800">0</span>
+                </div>
+                <div class="text-center">
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">Sysadmin Level</span>
+                    <span id="sysadmin-level" class="text-base font-black text-red-600 block mt-1">Super User</span>
+                </div>
+            </div>
+
+            <!-- Digital Creator Recognition Badge -->
+            <div class="w-full max-w-sm bg-red-50/50 p-4 rounded-2xl border border-red-100 text-left flex items-start gap-3">
+                <div class="text-xl">🏃‍♂️</div>
+                <div class="text-xs text-gray-600">
+                    <p class="font-bold text-gray-800 mb-0.5">BADASNHS_SHS Certification</p>
+                    <p>Issued to our Running Learner for demonstrating computer maintenance, system diagnostics, and hardware optimization logic under high temporal stress.</p>
+                </div>
+            </div>
+
+            <!-- Restart Control -->
+            <button onclick="startGameRun()" class="w-full max-w-xs bg-badas text-white font-extrabold text-lg py-4 px-8 rounded-2xl shadow-md hover:shadow-lg transition-all duration-200">
+                Start New Speedrun
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Gameplay JS Engine -->
+    <script>
+        // --- High Fidelity sound effects generated dynamically via Web Audio API ---
+        const AudioSynth = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            play(type) {
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                const now = this.ctx.currentTime;
+
+                if (type === 'click') {
+                    // Quick sharp mechanical click
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.exponentialRampToValueAtTime(150, now + 0.05);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } else if (type === 'correct') {
+                    // High rising chime chord
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'incorrect') {
+                    // Harsh low buzzer frequency
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(130, now);
+                    osc.frequency.linearRampToValueAtTime(80, now + 0.25);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'hint') {
+                    // Short soft pop
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(350, now);
+                    osc.frequency.exponentialRampToValueAtTime(500, now + 0.08);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'completed-fanfare') {
+                    // Full recovery win chime
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.12); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.24); // G5
+                    osc.frequency.setValueAtTime(1046.50, now + 0.36); // C6
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.7);
+                    osc.start(now);
+                    osc.stop(now + 0.7);
+                }
+            }
+        };
+
+        // --- Structured Vocabulary Database - PC Maintenance, Upgrade & Tuning ---
+        const DATABASE = {
+            easiest: [
+                { word: "RAM", hint: "Temporary physical memory registers cleared to liberate workspace sectors." },
+                { word: "FAN", hint: "Chassis component spinning dynamically to prevent CPU thermal overheating." },
+                { word: "BIOS", hint: "Basic Input Output System; firmware initialized immediately on board boot." },
+                { word: "SSD", hint: "Solid State Drive storage providing ultra-rapid data read/write speeds." }
+            ],
+            easy: [
+                { word: "DISK", hint: "Hard disk platter partitions audited during structural integrity checks." },
+                { word: "TEMP", hint: "Discardable operational files stored in cached sectors that degrade space." },
+                { word: "SCAN", hint: "Periodic audit command executed to seek virus structures or disk errors." },
+                { word: "PORT", hint: "Interface socket checked for loose connections or dust blockages." }
+            ],
+            medium: [
+                { word: "DEFRAG", hint: "Maintenance command to realign scattered physical drive sectors." },
+                { word: "UPDATE", hint: "Downloading secure driver revisions to repair software vulnerabilities." },
+                { word: "BACKUP", hint: "Mirroring internal sector blocks to an external unit for crash contingency." },
+                { word: "CACHE", hint: "Redundant temporary memory pathways cleared during system tune-ups." }
+            ],
+            difficult: [
+                { word: "REGISTRY", hint: "Windows structural parameter database optimized for execution speeds." },
+                { word: "MALWARE", hint: "Intrusive code packages requiring immediate sandbox isolation and removal." },
+                { word: "DIAGNOSTIC", hint: "Rigorous test routine ran to analyze memory integrity and circuits." },
+                { word: "OPTIMIZE", hint: "General process of tuning system registries and memory for top speeds." }
+            ],
+            veryDifficult: [
+                { word: "TROUBLESHOOTING", hint: "Methodical system breakdown of system faults to locate and repair failures." },
+                { word: "PREVENTATIVE", hint: "Proactive, pre-emptive maintenance actions taken to avoid physical crash faults." },
+                { word: "OVERCLOCKING", hint: "Forcing processors to run faster than factory parameters, needing high cooling." },
+                { word: "COMPATIBILITY", hint: "Determining if new physical memory or expansion modules match system specifications." }
+            ]
+        };
+
+        const TIERS = ["easiest", "easy", "medium", "difficult", "veryDifficult"];
+        
+        // --- State Variables ---
+        let currentTierIdx = 0;
+        let currentWordIdx = 0;
+        const wordsPerTier = 3; // Word completions needed to advance difficulty
+
+        let score = 0;
+        let globalTimeRemaining = 180; // 3-Minute Global Speedrun
+        let timerInterval = null;
+        
+        let targetWordObj = {};
+        let originalWord = "";
+        let assembledIndices = []; // Tracks index orders of active letter placements
+        let scrambledLetters = []; // Object array: { char: 'A', originalScrambledIdx: 0, used: false }
+        let letterHintsUsed = 0;
+
+        // View References
+        const startScreen = document.getElementById("start-screen");
+        const gameScreen = document.getElementById("game-screen");
+        const gameOverScreen = document.getElementById("game-over-screen");
+
+        // Dynamic Elements
+        const globalTimerDisplay = document.getElementById("global-timer-display");
+        const scoreDisplay = document.getElementById("score-display");
+        const difficultyBadge = document.getElementById("difficulty-badge");
+        const wordProgressDisplay = document.getElementById("word-progress-display");
+        const trackProgressFill = document.getElementById("track-progress-fill");
+        const runnerAvatar = document.getElementById("runner-avatar");
+        const hintTextEl = document.getElementById("hint-text");
+        
+        const answerZone = document.getElementById("answer-zone");
+        const scrambledZone = document.getElementById("scrambled-zone");
+        const feedbackToast = document.getElementById("feedback-toast");
+        const feedbackText = document.getElementById("feedback-text");
+
+        // Game Over Elements
+        const finalScoreVal = document.getElementById("final-score");
+        const sysadminLevelEl = document.getElementById("sysadmin-level");
+        const resultEmoji = document.getElementById("result-emoji");
+        const resultTitle = document.getElementById("result-title");
+        const resultSubtitle = document.getElementById("result-subtitle");
+
+        // Handle logo asset path issues with custom Vector fallback
+        function handleImageError(img) {
+            img.outerHTML = `
+            <svg class="w-full h-full text-red-600" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="2,2"/>
+                <path d="M50,15 L78,35 L78,65 L50,85 L22,65 L22,35 Z" fill="#E31E24"/>
+                <text x="50" y="55" font-family="'Plus Jakarta Sans', sans-serif" font-weight="bold" font-size="14" fill="white" text-anchor="middle">BADAS</text>
+                <text x="50" y="68" font-family="'Plus Jakarta Sans', sans-serif" font-weight="bold" font-size="9" fill="white" text-anchor="middle">NHS</text>
+            </svg>
+            `;
+        }
+
+        // Scramble letters logic
+        function scrambleWord(word) {
+            const arr = word.split("");
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            const scrambled = arr.join("");
+            if (scrambled === word && word.length > 2) {
+                return scrambleWord(word);
+            }
+            return scrambled.split("");
+        }
+
+        // --- Initiate 3-Minute Run ---
+        function startGameRun() {
+            score = 0;
+            currentTierIdx = 0;
+            currentWordIdx = 0;
+            globalTimeRemaining = 180; // Reset to strict 180 seconds
+
+            scoreDisplay.textContent = score;
+            startScreen.classList.add("hidden");
+            gameOverScreen.classList.add("hidden");
+            gameScreen.classList.remove("hidden");
+
+            clearInterval(timerInterval);
+            startGlobalCountdown();
+            loadWordPuzzle();
+        }
+
+        // --- Global Clock Engine ---
+        function startGlobalCountdown() {
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                globalTimeRemaining--;
+                updateTimerDisplay();
+
+                if (globalTimeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    terminateGame(false);
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(globalTimeRemaining / 60);
+            const secs = globalTimeRemaining % 60;
+            const displayStr = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            globalTimerDisplay.textContent = displayStr;
+
+            if (globalTimeRemaining <= 30) {
+                globalTimerDisplay.className = "text-xl font-black text-badas animate-pulse";
+            } else {
+                globalTimerDisplay.className = "text-xl font-black text-gray-800";
+            }
+        }
+
+        // --- Build Active Word Puzzle ---
+        function loadWordPuzzle() {
+            assembledIndices = [];
+            letterHintsUsed = 0;
+            
+            const tierName = TIERS[currentTierIdx];
+            const pool = DATABASE[tierName];
+            targetWordObj = pool[Math.floor(Math.random() * pool.length)];
+            originalWord = targetWordObj.word.toUpperCase();
+
+            // Set up clue & progress
+            hintTextEl.textContent = targetWordObj.hint;
+            wordProgressDisplay.textContent = `Puzzle ${currentWordIdx + 1} of ${wordsPerTier}`;
+            updateDifficultyBadge(tierName);
+            updateTrackLayout();
+
+            // Structure scrambled letters array
+            const letters = scrambleWord(originalWord);
+            scrambledLetters = letters.map((char, index) => ({
+                id: index,
+                char: char,
+                used: false
+            }));
+
+            renderTiles();
+        }
+
+        function updateDifficultyBadge(tier) {
+            difficultyBadge.textContent = tier.toUpperCase();
+            difficultyBadge.className = "px-3 py-1 text-xs font-extrabold rounded-lg text-white shadow-sm transition-all duration-300 ";
+            
+            if (tier === "easiest") difficultyBadge.classList.add("bg-green-500");
+            else if (tier === "easy") difficultyBadge.classList.add("bg-teal-500");
+            else if (tier === "medium") difficultyBadge.classList.add("bg-yellow-500");
+            else if (tier === "difficult") difficultyBadge.classList.add("bg-orange-500");
+            else if (tier === "veryDifficult") difficultyBadge.classList.add("bg-red-600");
+        }
+
+        // --- Render Tactile Tiles ---
+        function renderTiles() {
+            // 1. Render Assembled Answers
+            answerZone.innerHTML = "";
+            
+            // Render slots matching length of target word
+            for (let i = 0; i < originalWord.length; i++) {
+                const slot = document.createElement("div");
+                slot.className = "w-10 h-10 sm:w-12 sm:h-12 border-2 border-dashed border-gray-300 bg-white/40 rounded-xl flex items-center justify-center font-bold text-lg text-gray-800 shadow-sm relative";
+                
+                // If a letter is assigned to this slot position
+                if (i < assembledIndices.length) {
+                    const letterObj = assembledIndices[i];
+                    slot.textContent = letterObj.char;
+                    slot.className = "w-10 h-10 sm:w-12 sm:h-12 bg-badas text-white rounded-xl flex items-center justify-center font-extrabold text-xl shadow-md cursor-pointer tile-interactive hover:bg-red-600";
+                    slot.onclick = () => removeLetterFromAnswer(i);
+                }
+                answerZone.appendChild(slot);
+            }
+
+            // 2. Render Unused Scrambled Tiles
+            scrambledZone.innerHTML = "";
+            scrambledLetters.forEach((tile) => {
+                const btn = document.createElement("button");
+                btn.textContent = tile.char;
+                
+                if (tile.used) {
+                    // Transparent placeholder preserving structure
+                    btn.className = "w-10 h-10 sm:w-12 sm:h-12 bg-gray-100/40 text-transparent border border-dashed border-gray-200 rounded-xl pointer-events-none";
+                } else {
+                    // Active beautiful tactile tile button
+                    btn.className = "w-10 h-10 sm:w-12 sm:h-12 bg-white text-gray-800 border border-gray-200 hover:border-badas rounded-xl flex items-center justify-center font-bold text-xl shadow-md cursor-pointer tile-interactive hover:translate-y-[-2px] hover:shadow-lg transition-all";
+                    btn.onclick = () => selectLetterTile(tile);
+                }
+                scrambledZone.appendChild(btn);
+            });
+        }
+
+        // --- Tile Interaction Handling ---
+        function selectLetterTile(tile) {
+            AudioSynth.play('click');
+            tile.used = true;
+            assembledIndices.push(tile);
+            renderTiles();
+
+            // Auto check when all slots are populated
+            if (assembledIndices.length === originalWord.length) {
+                setTimeout(submitWordCheck, 200);
+            }
+        }
+
+        function removeLetterFromAnswer(assembledIdx) {
+            AudioSynth.play('click');
+            const tile = assembledIndices[assembledIdx];
+            tile.used = false; // Restore to scrambled pool
+            assembledIndices.splice(assembledIdx, 1);
+            renderTiles();
+        }
+
+        function resetAssembly() {
+            AudioSynth.play('hint');
+            assembledIndices = [];
+            scrambledLetters.forEach(t => t.used = false);
+            renderTiles();
+        }
+
+        // Auto-fill next slot letter Hint
+        function applyAutoLetterHint() {
+            const nextSlotIdx = assembledIndices.length;
+            if (nextSlotIdx >= originalWord.length) {
+                showToast("All tiles already assembled!", "incorrect");
+                return;
+            }
+
+            AudioSynth.play('hint');
+            const targetChar = originalWord[nextSlotIdx];
+
+            // Find an unused scrambled tile that matches target character
+            const matchingTile = scrambledLetters.find(t => t.char === targetChar && !t.used);
+
+            if (matchingTile) {
+                matchingTile.used = true;
+                assembledIndices.push(matchingTile);
+                renderTiles();
+                showToast(`Maintenance hint applied: "${targetChar}"`, "correct");
+
+                // Auto-check if completed
+                if (assembledIndices.length === originalWord.length) {
+                    setTimeout(submitWordCheck, 200);
+                }
+            }
+        }
+
+        // --- Validate Solution ---
+        function submitWordCheck() {
+            const assembledWord = assembledIndices.map(t => t.char).join("");
+            
+            if (assembledWord === originalWord) {
+                // SUCCESS! Repair completed
+                AudioSynth.play('correct');
+                score += (20 * (currentTierIdx + 1)) + Math.min(100, globalTimeRemaining);
+                scoreDisplay.textContent = score;
+
+                showToast("SUCCESS! COMPONENT OPTIMIZED!", "correct");
+                burstParticles();
+
+                currentWordIdx++;
+                if (currentWordIdx >= wordsPerTier) {
+                    currentWordIdx = 0;
+                    currentTierIdx++;
+                }
+
+                // Check final win limit
+                if (currentTierIdx >= TIERS.length) {
+                    setTimeout(() => terminateGame(true), 1200);
+                } else {
+                    setTimeout(loadWordPuzzle, 1200);
+                }
+            } else {
+                // FAILURE Mismatch configuration
+                AudioSynth.play('incorrect');
+                const puzzleBox = document.getElementById("puzzle-box");
+                puzzleBox.classList.add("animate-shake");
+                setTimeout(() => puzzleBox.classList.remove("animate-shake"), 400);
+
+                showToast("CONFIGURATION ERROR! RE-EVALUATE HINT", "incorrect");
+                resetAssembly();
+            }
+        }
+
+        // Toast Messages
+        function showToast(msg, status) {
+            feedbackText.textContent = msg;
+            if (status === "correct") {
+                feedbackText.className = "text-sm font-extrabold text-green-600";
+            } else {
+                feedbackText.className = "text-sm font-extrabold text-badas";
+            }
+            feedbackToast.classList.remove("opacity-0", "translate-y-1");
+            feedbackToast.classList.add("opacity-100", "translate-y-0");
+
+            setTimeout(() => {
+                feedbackToast.classList.add("opacity-0", "translate-y-1");
+                feedbackToast.classList.remove("opacity-100", "translate-y-0");
+            }, 2500);
+        }
+
+        // Running track mechanics
+        function updateTrackLayout() {
+            const totalSteps = TIERS.length * wordsPerTier;
+            const currentStep = (currentTierIdx * wordsPerTier) + currentWordIdx;
+            const percentage = Math.min(100, Math.max(8, Math.round((currentStep / totalSteps) * 100)));
+
+            trackProgressFill.style.width = `${percentage}%`;
+            runnerAvatar.style.left = `calc(${percentage}% - 15px)`;
+        }
+
+        // --- Terminate / Show Leaderboard ---
+        function terminateGame(isWin) {
+            clearInterval(timerInterval);
+            gameScreen.classList.add("hidden");
+            gameOverScreen.classList.remove("hidden");
+
+            finalScoreVal.textContent = score;
+
+            let level = "Maintenance Novice";
+            if (score > 1500) {
+                level = "System Administrator 🛡️";
+                resultEmoji.textContent = "🏆";
+                resultTitle.textContent = "PC Restored!";
+                resultSubtitle.textContent = "Spectacular speed! Your digital optimization expertise repaired all systems before deadline.";
+            } else if (score > 900) {
+                level = "Hardware Engineer ⚡";
+                resultEmoji.textContent = "⚙️";
+                resultTitle.textContent = "Superb Diagnosis!";
+                resultSubtitle.textContent = "Superb run! Most registry files, cache sectors, and storage parameters optimized.";
+            } else {
+                level = "Junior IT Specialist 🔧";
+                resultEmoji.textContent = "⏰";
+                resultTitle.textContent = "Diagnosis Timeout!";
+                resultSubtitle.textContent = "The global 3-minute limit reached. Play again to improve your diagnostics speeds!";
+            }
+            
+            sysadminLevelEl.textContent = level;
+
+            if (isWin) {
+                AudioSynth.play('completed-fanfare');
+                triggerFullConfetti();
+            }
+        }
+
+        // --- Particle Burst Effects on Success ---
+        let confettiActive = false;
+        let confettiArray = [];
+        const canvas = document.getElementById("confetti-canvas");
+        const ctx = canvas.getContext("2d");
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        function burstParticles() {
+            const colors = ["#E31E24", "#F59E0B", "#10B981", "#3B82F6"];
+            for (let i = 0; i < 20; i++) {
+                confettiArray.push({
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight / 2,
+                    vx: (Math.random() - 0.5) * 12,
+                    vy: (Math.random() - 0.5) * 12 - 3,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    size: Math.random() * 8 + 4,
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 10
+                });
+            }
+            if(!confettiActive) {
+                confettiActive = true;
+                drawParticles();
+            }
+        }
+
+        function triggerFullConfetti() {
+            const colors = ["#E31E24", "#2563EB", "#F59E0B", "#10B981"];
+            for (let i = 0; i < 150; i++) {
+                confettiArray.push({
+                    x: Math.random() * window.innerWidth,
+                    y: Math.random() * -window.innerHeight,
+                    vx: (Math.random() - 0.5) * 3,
+                    vy: Math.random() * 5 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    size: Math.random() * 10 + 5,
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 5
+                });
+            }
+            if(!confettiActive) {
+                confettiActive = true;
+                drawParticles();
+            }
+        }
+
+        function drawParticles() {
+            if (confettiArray.length === 0) {
+                confettiActive = false;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                return;
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            confettiArray.forEach((p, idx) => {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rotation * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, p.size, p.size / 2, 0, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.restore();
+
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rotation += p.rotationSpeed;
+
+                if (p.y > window.innerHeight) {
+                    confettiArray.splice(idx, 1);
+                }
+            });
+
+            requestAnimationFrame(drawParticles);
+        }
+    </script>
+</body>
+</html>
